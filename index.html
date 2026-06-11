@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automotive Core | 极致驾控</title>
+    <style>
+        /* --- 0. 全局重置 --- */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: "Helvetica Neue", "Arial", sans-serif;
+            background: #1a1a1a;
+        }
+
+        /* --- 1. 动态背景层 --- */
+        .bg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 引用你的赛车图片 */
+            background: url('images/f2.jpg') no-repeat center center/cover;
+            /* 动画：轻微缩放，模拟摄像机推拉镜头感 */
+            animation: kenBurns 25s infinite alternate ease-in-out;
+            z-index: 1;
+        }
+
+        /* 关键帧动画 */
+        @keyframes kenBurns {
+            from {
+                transform: scale(1) translate(0, 0);
+            }
+
+            to {
+                transform: scale(1.1) translate(-20px, -10px);
+            }
+        }
+
+        /* --- 2. 视觉遮罩 (根据你的图片定制) --- */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 这是一个从左到右、从下到上的混合渐变 */
+            /* 目的：让左侧变暗以显示文字，保留右侧车身的亮度 */
+            background: linear-gradient(to right, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.5) 40%, rgba(0,0,0,0) 100%);
+            z-index: 2;
+        }
+
+        /* --- 3. 顶部透明导航 --- */
+        .navbar {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            padding: 40px 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            box-sizing: border-box;
+        }
+
+        .brand {
+            color: white;
+            font-weight: 800;
+            letter-spacing: 2px;
+            font-size: 1.4rem;
+            text-transform: uppercase;
+            font-style: italic;
+        }
+
+            .brand span {
+                color: #ff6b00; /* 赛道橙 */
+            }
+
+        .nav-menu {
+            color: rgba(255,255,255,0.6);
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        /* --- 4. 核心内容区 (针对赛车图调整位置) --- */
+        .hero-content {
+            position: absolute;
+            /* 放在左侧垂直居中偏下的位置，避开车辆主体 */
+            top: 50%;
+            transform: translateY(-40%);
+            left: 8%;
+            z-index: 10;
+            color: white;
+            max-width: 650px;
+        }
+
+        /* 装饰线条 */
+        .deco-line {
+            width: 60px;
+            height: 4px;
+            background: #ff6b00; /* 赛道橙 */
+            margin-bottom: 25px;
+            animation: widthGrow 1s ease 0.2s backwards;
+        }
+
+        /* 主标题 */
+        h1 {
+            font-size: 5.5rem; /* 巨大字体 */
+            line-height: 0.9;
+            margin: 0 0 25px 0;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            font-style: italic; /* 斜体增加速度感 */
+            text-shadow: 20px 20px 0 rgba(0,0,0,0.1); /* 增加层次 */
+            animation: fadeUp 1s ease 0.4s backwards;
+        }
+
+        /* 副标题 */
+        p {
+            font-size: 1.2rem;
+            font-weight: 400;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 45px;
+            line-height: 1.6;
+            border-left: 2px solid rgba(255,255,255,0.3);
+            padding-left: 20px;
+            animation: fadeUp 1s ease 0.6s backwards;
+        }
+
+        /* --- 5. 按钮组 --- */
+        .btn-group {
+            margin-top:30px;
+            animation: fadeUp 1s ease 0.8s backwards;
+        }
+        .btn-primary span {
+            transition: transform 0.3s;
+        }
+
+        .btn-primary:hover span {
+            transform: translateX(5px);
+        }
+        .btn-primary {
+            padding: 18px 50px;
+            background: #ff6b00; /* 赛道橙 */
+            color: white;
+            text-decoration: none;
+            font-weight: 800;
+            border-radius: 2px; /* 赛车风用直角或小圆角 */
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: inline-flex; align-items: center; gap: 10px;
+            transition: all 0.3s ease;
+            clip-path: polygon(10% 0, 100% 0, 100% 100%, 0% 100%); /* 切角设计，更具机械感 */
+            box-shadow: 0 10px 30px rgba(255, 107, 0, 0.3);
+        }
+
+            .btn-primary:hover {
+                background: #e65100;
+                transform: translateX(5px);
+                box-shadow: 0 15px 40px rgba(255, 107, 0, 0.5);
+            }
+
+        .btn-ghost {
+            padding: 18px 45px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            border-radius: 2px;
+            backdrop-filter: blur(5px);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+
+            .btn-ghost:hover {
+                background: white;
+                color: black;
+            }
+
+        /* --- 6. 底部数据栏 --- */
+        .stats-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px 60px;
+            display: flex;
+            gap: 60px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            z-index: 10;
+            animation: fadeIn 1s ease 1s backwards;
+        }
+
+        .stat-item h4 {
+            color: #ff6b00;
+            font-size: 1.5rem;
+            margin: 0;
+            font-weight: 800;
+            font-style: italic;
+        }
+
+        .stat-item span {
+            color: rgba(255,255,255,0.5);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* 动画定义 */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes widthGrow {
+            from {
+                width: 0;
+            }
+
+            to {
+                width: 60px;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* 手机适配 */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 3.5rem;
+            }
+
+            .hero-content {
+                left: 5%;
+                width: 90%;
+                top: auto;
+                bottom: 120px;
+                transform: none;
+            }
+
+            .stats-bar {
+                display: none;
+            }
+            /* 手机上隐藏底部数据 */
+            .navbar {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-layer"></div>
+    <div class="overlay"></div>
+
+    <nav class="navbar">
+        <div class="brand">AUTO <span>CORE</span></div>
+        <div class="nav-menu">ENGINEERING ART / 2025</div>
+    </nav>
+
+    <div class="hero-content">
+        <div class="deco-line"></div>
+        <h1>Pure<br>Machine.</h1>
+        <p>解构机械之美。<br>探索发动机的轰鸣、底盘的律动与变速箱的精密逻辑。</p>
+
+        <div class="btn-group">
+            <a href="menu.html" class="btn-primary">开始探索<span>→</span>
+            </a>
+            
+        </div>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stat-item">
+            <h4>3 SYSTEMS</h4>
+            <span>Core Modules</span>
+        </div>
+        <div class="stat-item">
+            <h4>16 PARTS</h4>
+            <span>Components</span>
+        </div>
+        <div class="stat-item">
+            <h4>100%</h4>
+            <span>Pure Tech</span>
+        </div>
+    </div>
+
+</body>
+</html>

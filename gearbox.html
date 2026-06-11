@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>变速箱深度解析</title>
+    <style>
+        /* --- 全局暗黑基调 --- */
+        body {
+            margin: 0;
+            font-family: "Helvetica Neue", "Microsoft YaHei", sans-serif;
+            background-color: #0a0a0a;
+            color: #dcdcdc;
+            line-height: 1.8;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* --- 导航栏 (黑透) --- */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(10,10,10,0.9);
+            backdrop-filter: blur(15px);
+            padding: 0 40px;
+            height: 70px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-logo {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-item {
+            color: #888;
+            font-size: 0.9rem;
+            font-weight: 500;
+            position: relative;
+            padding: 10px 0;
+            transition: 0.3s;
+        }
+
+            .nav-item:hover, .nav-item.active {
+                color: #2980b9;
+            }
+            /* 红色高亮 */
+            .nav-item::after {
+                content: '';
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                width: 0;
+                height: 2px;
+                background: #e74c3c;
+                transition: 0.3s;
+            }
+
+            .nav-item:hover::after, .nav-item.active::after {
+                width: 100%;
+            }
+
+        .container {
+            max-width: 1000px;
+            margin: 60px auto;
+            padding: 0 20px;
+        }
+
+        /* --- 卡片 (深灰背景 + 红色光晕) --- */
+        .card {
+            display: flex;
+            align-items: stretch;
+            background: #1a1a1a;
+            margin-bottom: 80px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: transform 0.3s ease;
+        }
+            /* 鼠标悬停时，出现红色辉光阴影 */
+            .card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 40px rgba(41, 12, 185, 0.2);
+                border-color: #2980b9;
+            }
+
+            .card:nth-child(even) {
+                flex-direction: row-reverse;
+            }
+
+        .card-img-box {
+            flex: 1;
+            min-height: 500px;
+            position: relative;
+            overflow: hidden;
+            background: #000;
+        }
+
+            .card-img-box img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                opacity: 0.9;
+                transition: transform 0.6s ease;
+            }
+
+        .card:hover .card-img-box img {
+            transform: scale(1.05);
+            opacity: 1;
+        }
+
+        .card-text {
+            flex: 1.3;
+            padding: 50px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            /* 1. 背景色：改成亮灰色（模拟铝合金） */
+            background-color: #e0e0e0;
+            /* 2. 纹理：极细的白色拉丝线条，增加金属质感 */
+            background-image: repeating-linear-gradient( 135deg, rgba(255,255,255,0.4) 0px, rgba(255,255,255,0.4) 1px, transparent 1px, transparent 2px );
+            /* 3. 关键修改：因为背景亮了，文字必须变黑！ */
+            color: #333333;
+            /* 4. 阴影：改为外发光或深色投影，让卡片浮在黑背景上 */
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            /* 5. 边框：加一道亮白色的高光边框 */
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        /* --- 必须要配套修改的子元素样式 --- */
+
+        /* 让标题更深，突出重围 */
+        .card-text h3 {
+            /* 保持原来的蓝色或橙色，但可以稍微调深一点以便阅读，或者保持原样 */
+            /* color: #2980b9; 保持不变即可，深蓝在银色背景上很清晰 */
+            text-shadow: none; /* 去掉文字发光，因为背景已经很亮了 */
+            font-weight: 800;
+        }
+
+        /* 让副标题变深灰 */
+        .def-text {
+            color: #555555; /* 深灰色 */
+            font-weight: 400;
+        }
+
+        /* 原理框也要对应变色，否则看不清 */
+        .principle-box {
+            background: rgba(41, 128, 185, 0.1); /* 稍微加深一点背景 */
+            border-left: 4px solid #2980b9;
+        }
+
+        .principle-content {
+            font-size:0.95rem;
+            color: #222222; /* 原理文字变深 */
+            text-align: justify;
+        }
+
+        /* 分析列表文字变深 */
+        .analysis-item {
+            color: #3c3e50;
+       
+        
+        }
+
+        .card h3 {
+            font-size: 2rem;
+            margin: 0 0 10px 0;
+            color: #2980b9;
+            letter-spacing: 1px;
+        }
+
+        .def-text {
+            font-size: 1.05rem;
+            color: #444444;
+            margin-bottom: 25px;
+            font-weight: 400;
+            line-height: 1.6;
+        }
+
+        /* --- 原理框 (半透明黑) --- */
+        .principle-box {
+            background: rgba(41, 128, 185, 0.05);
+            border-left: 4px solid #2980b9;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .principle-title {
+            color: #2980b9;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .principle-content {
+            font-size: 0.95rem;
+            color: #222222;
+            text-align: justify;
+        }
+        /* GIF 动图适配 */
+        .principle-gif {
+            width: 80%;
+            margin: 15px auto;
+            border-radius: 6px;
+            display: block;
+            opacity: 0.9;
+        }
+
+        /* --- 分析段落 --- */
+        .analysis-section {
+            margin-top: 10px;
+            border-top: 1px dashed #333;
+            padding-top: 20px;
+        }
+
+        .analysis-item {
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #333333;
+            text-align: justify;
+        }
+
+        .analysis-label {
+            font-weight: 800;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .label-pro {
+            color: #27ae60;
+            text-shadow: 0 0 10px rgba(39, 174, 96, 0.3);
+        }
+
+        .label-con {
+            color: #c0392b;
+            text-shadow: 0 0 10px rgba(192, 57, 43, 0.3);
+        }
+
+        /* --- 标签 --- */
+        .tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: auto;
+        }
+
+        .tag {
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        /* 暗黑模式下的标签颜色微调 */
+        .tag-pro {
+            background: rgba(39, 174, 96, 0.2);
+            color: #2ecc71;
+            border: 1px solid rgba(39, 174, 96, 0.3);
+        }
+
+        .tag-con {
+            background: rgba(192, 57, 43, 0.2);
+            color: #e74c3c;
+            border: 1px solid rgba(192, 57, 43, 0.3);
+        }
+
+        .tag-car {
+            background: rgba(255,255,255,0.1);
+            color: #ccc;
+            border: 1px solid #444;
+        }
+
+        @media (max-width: 768px) {
+            .card, .card:nth-child(even) {
+                flex-direction: column;
+            }
+
+            .card-img-box {
+                min-height: 250px;
+            }
+
+            .card-text {
+                padding: 30px;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 60px;
+            color: #555;
+            font-size: 12px;
+            border-top: 1px solid #222;
+        }
+    </style>  
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="nav-logo">🚗 AUTO CORE</a>
+        <div class="nav-links">
+            <a href="menu.html" class="nav-item">总目录</a>
+            <a href="engine.html" class="nav-item">发动机</a>
+            <a href="chassis.html" class="nav-item">底盘</a>
+            <a href="gearbox.html" class="nav-item active">变速箱</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-img-box"><img src="images/AT.jpg" alt="AT"></div>
+            <div class="card-text">
+                <h3>AT 自动变速箱</h3>
+                <p class="def-text">液力传动与行星齿轮组结合的变速机构，全称液力自动变速箱。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/AT.jpg" class="principle-gif" alt="AT自动变速箱原理演示">
+                    <div class="principle-content">动力输入端采用“液力变矩器”（利用油液涡流柔性传动）替代离合器，消除冲击；内部采用多组“行星齿轮”嵌套，通过液压系统锁止不同的太阳轮或齿圈，实现多种传动比的排列组合。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        由于变矩器的存在，起步极其柔和，几乎没有顿挫感，尤其适合拥堵路况。技术最成熟，扭矩承受能力强，可靠性极高，是豪华车和越野车的首选。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        液力传动会有一定的能量损耗，传动效率略低于机械直连的 DCT 和 MT。结构复杂，体积和重量较大，且制造成本高。
+                    </div>
+                    <div style="margin-bottom: 20px; font-size: 0.9rem; color : #666; border-top: 1px dashed #ddd; padding-top: 15px;">
+                        <span style=" font-weight:bold; color:#333;">💡 极客冷知识：</span>
+                        世界上第一台大规模量产的液力自动变速箱（Hydra-Matic），在二战时期被装备在了 M5 斯图亚特坦克上。连坦克都能开，足以证明 AT 变速箱皮实耐造的基因。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/mt.jpg" alt="MT"></div>
+            <div class="card-text">
+                <h3>MT 手动变速箱</h3>
+                <p class="def-text">驾驶员通过机械连杆直接控制齿轮啮合的变速机构。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/mtg.gif" class="principle-gif" alt="手动变速原理演示">
+                    <div class="principle-content">动力传递路径为纯机械硬连接。输入轴与输出轴上的齿轮常啮合，通过拨叉移动“同步器”来锁定目标档位的齿轮，使其与轴同步旋转从而输出动力。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        它是“人车合一”的桥梁。传动效率最高，几乎没有能量损耗。结构极其简单，故障率极低，且维护成本可以忽略不计。能带给驾驶员最直接的掌控感。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        操作繁琐，在城市拥堵路况下频繁踩离合是体力的考验。对驾驶技术有门槛，新手容易熄火或产生顿挫，目前在新车市场上已接近消失。
+                    </div>
+                    <div style="margin-bottom: 20px; font-size: 0.9rem; color : #666; border-top: 1px dashed #ddd; padding-top: 15px;">
+                        <span style=" font-weight:bold; color:#333;">💡 极客冷知识：</span>
+                        在自动挡普及的今天，手动挡在北美被戏称为“千禧一代防盗装置”（Millennial Anti-Theft Device）。因为现在的年轻小偷，大概率根本不知道离合器踏板是干嘛用的。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/CVT.jpg" alt="CVT"></div>
+            <div class="card-text">
+                <h3>CVT 无级变速箱</h3>
+                <p class="def-text">利用摩擦传动实现传动比连续变化的变速机构。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/cvtg.gif" class="principle-gif" alt="CVT锥轮传动变速原理演示">
+                    <div class="principle-content">核心部件是两个直径可变的主从动锥轮和一条高强度钢带。通过液压推动锥盘压紧钢带，连续改变钢带在锥轮上的回转半径，从而实现传动比的“无级”线性变化。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        因为没有固定档位，所以动力输出完全没有“换挡冲击”，丝般顺滑。它能让发动机始终保持在最高效率的转速区间，因此燃油经济性极佳，是家用车神器。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        依靠摩擦传动，如果承受大扭矩或激烈驾驶，钢带容易打滑甚至断裂。急加速时会有“光吼不走”的感觉，缺乏运动感和驾驶激情。
+                    </div>
+                    <div style="margin-bottom: 20px; font-size: 0.9rem; color : #666; border-top: 1px dashed #ddd; padding-top: 15px;">
+                        <span style=" font-weight:bold; color:#333;">💡 极客冷知识：</span>
+                        1993 年，威廉姆斯车队曾测试过带有 CVT 的 F1 赛车。因为它能让引擎永远保持在最大功率转速，快得太离谱，国际汽联（FIA）不得不紧急出台新规，还没上场就把它禁了。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/DCT.png" alt="DCT"></div>
+            <div class="card-text">
+                <h3>DCT 双离合变速箱</h3>
+                <p class="def-text">集成两套离合器与两根输入轴的自动变速机构，类似接力赛跑。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/dctg.gif" class="principle-gif" alt="双离合变速原理演示">
+                    <div class="principle-content">将奇数档和偶数档分别挂在两根套合的输入轴上。当奇数档工作时，偶数档已预先啮合，换挡过程仅需切换两个离合器的开合状态（一个接合一个分离）。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        换挡速度快如闪电（毫秒级），动力中断时间极短，加速感直接且迅猛。传动效率接近手动挡，比 AT 更省油，非常有运动感。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        在低速蠕行（如堵车）时，离合器频繁处于半联动状态，容易发热和产生顿挫感。尤其是干式双离合，耐用性口碑不如 AT。
+                    </div>
+                    <div style="margin-bottom: 20px; font-size: 0.9rem; color : #666; border-top: 1px dashed #ddd; padding-top: 15px;">
+                        <span style=" font-weight:bold; color:#333;">💡 极客冷知识：</span>
+                        人类最快的眨眼速度大约是 0.3 秒，而顶级双离合变速箱（如保时捷 PDK）的换挡速度只需要 0.1 秒甚至更短。这意味着在换挡这件事上，碳基生物永远赢不了硅基芯片。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/AMT.jpg" alt="AMT"></div>
+            <div class="card-text">
+                <h3>AMT 机械自动</h3>
+                <p class="def-text">加装了电控执行机构的传统手动变速箱。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/amtg.gif" class="principle-gif" alt="AMT拨叉变速原理演示">
+                    <div class="principle-content">也就是“机器人踩离合”。在传统 MT 的基础上，增加一套由电脑控制的电机或液压推杆，代替驾驶员完成踩离合、摘挡、挂挡的动作。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        结构非常简单，成本极低，本质上还是个手动箱，所以也很省油。是让廉价车实现自动挡的最便宜方案。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        换挡逻辑往往不如人脑聪明，换挡过程动力中断明显，顿挫感极强（像新手司机开车），乘坐体验较差。目前主要用于商用车或极入门的微型车。
+                    </div>
+                    <div style="margin-bottom: 20px; font-size: 0.9rem; color : #666; border-top: 1px dashed #ddd; padding-top: 15px;">
+                        <span style=" font-weight:bold; color:#333;">💡 极客冷知识：</span>
+                        早期的 Smart 用的就是 AMT 变速箱。因为换挡顿挫感极强，开车时驾驶员和乘客会不由自主地随着换挡节奏一起“点头”，被戏称为“最有礼貌的变速箱”。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer">Designed by Closer |  汽车核心科普</div>
+</body>
+</html>

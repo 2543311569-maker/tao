@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选择您的赛道</title>
+    <style>
+        /* --- 0. 全局重置 (延续首页的暗黑风) --- */
+        body {
+            margin: 0;
+            font-family: "Helvetica Neue", "Arial", sans-serif;
+            background-color: #111; /* 纯黑背景 */
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* --- 1. 顶部导航 (透明悬浮) --- */
+        .navbar {
+            position: fixed; /* 固定在顶部 */
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); /* 顶部渐变阴影，防止文字看不清 */
+            box-sizing: border-box;
+            pointer-events: none; /* 让鼠标能穿透导航栏点击下面的卡片（除了按钮） */
+        }
+
+            /* 恢复按钮的可点击性 */
+            .navbar a {
+                pointer-events: auto;
+            }
+
+        .back-btn {
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.6);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.3s;
+        }
+
+            .back-btn:hover {
+                color: #ff6b00;
+                transform: translateX(-5px);
+            }
+
+        .page-title {
+            font-size: 1rem;
+            letter-spacing: 3px;
+            font-weight: 800;
+            color: white;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        /* --- 2. 核心容器 (全屏布局) --- */
+        .menu-container {
+            width: 100%;
+            height: 100vh; /* 占满整个屏幕高度 */
+            display: flex;
+            flex-direction: column; /* 垂直排列 */
+        }
+
+        /* --- 3. 宽幅卡片 (核心设计) --- */
+        .wide-card {
+            position: relative;
+            flex: 1; /* 三个卡片平分高度 */
+            width: 100%;
+            overflow: hidden; /* 裁剪溢出的图片 */
+            display: flex;
+            align-items: center; /* 内容垂直居中 */
+            padding: 0 10%; /* 内容左右留白 */
+            box-sizing: border-box;
+            transition: flex 0.5s ease; /* 悬停时高度变化的动画 */
+            border-bottom: 1px solid rgba(255,255,255,0.1); /* 极细的分割线 */
+            cursor: pointer;
+        }
+
+            /* 鼠标悬停时：当前卡片变宽(高)，其他变窄 */
+            .wide-card:hover {
+                flex: 1.5;
+            }
+
+        /* --- 4. 背景图片层 --- */
+        .card-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            transition: transform 0.8s ease;
+            z-index: 1;
+        }
+
+        /* 悬停时图片缓慢放大 */
+        .wide-card:hover .card-bg {
+            transform: scale(1.1);
+        }
+
+        /* --- 5. 黑色遮罩层 (实现高级感的关键) --- */
+        .card-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6); /* 默认较黑，突出文字 */
+            transition: background 0.5s ease;
+            z-index: 2;
+        }
+
+        /* 悬停时遮罩变淡，看清图片细节 */
+        .wide-card:hover .card-overlay {
+            background: rgba(0,0,0,0.3);
+        }
+
+        /* --- 6. 文字内容层 --- */
+        .card-content {
+            position: relative;
+            z-index: 3; /* 在最上层 */
+            max-width: 800px;
+        }
+
+        /* 序号 (01/02/03) */
+        .card-num {
+            font-size: 4rem;
+            font-weight: 900;
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255,255,255,0.3); /* 镂空字体效果 */
+            margin-bottom: -20px;
+            display: block;
+            transition: 0.5s;
+        }
+
+        /* 标题 */
+        .card-content h2 {
+            font-size: 3.5rem;
+            margin: 0;
+            font-weight: 800;
+            font-style: italic;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+            transition: 0.3s;
+        }
+
+        /* 描述文字 */
+        .card-content p {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.7);
+            margin-top: 10px;
+            max-width: 500px;
+            opacity: 0;
+            transform: translateY(20px); /* 默认隐藏 */
+            transition: 0.5s ease 0.1s; /* 延迟显示 */
+        }
+
+        /* 箭头 */
+        .card-arrow {
+            display: inline-block;
+            font-size: 2rem;
+            color: #ff6b00;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: 0.5s ease;
+        }
+
+        /* --- 7. 交互状态 (Hover Effects) --- */
+
+        /* 悬停时：序号变实心色 */
+        .wide-card:hover .card-num {
+            -webkit-text-stroke: 0;
+            color: #ff6b00;
+            opacity: 0.4;
+            transform: scale(1.1) translateX(20px);
+        }
+
+        /* 悬停时：显示描述文字 */
+        .wide-card:hover p {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 悬停时：显示箭头 */
+        .wide-card:hover .card-arrow {
+            opacity: 1;
+            transform: translateX(20px);
+        }
+
+        /* 手机适配 */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 20px;
+            }
+
+            .wide-card {
+                padding: 0 30px;
+            }
+
+            .card-num {
+                font-size: 3rem;
+            }
+
+            .card-content h2 {
+                font-size: 2.5rem;
+            }
+
+            .card-content p {
+                font-size: 0.9rem;
+                opacity: 1;
+                transform: none;
+                display: block;
+            }
+            /* 手机上始终显示文字 */
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="back-btn">← Back to Home</a>
+        <div class="page-title">Select Module</div>
+    </nav>
+
+    <div class="menu-container">
+
+        <a href="engine.html" class="wide-card">
+            <div class="card-bg" style="background-image: url('images/fa.jpg');"></div>
+            <div class="card-overlay"></div>
+            <div class="card-content">
+                <span class="card-num">01</span>
+                <h2>Engine <span class="card-arrow">→</span></h2>
+                <p>动力心脏 / 深度解析水平对置、W型、V型及转子引擎的机械奥秘。</p>
+            </div>
+        </a>
+
+        <a href="chassis.html" class="wide-card">
+            <div class="card-bg" style="background-image: url('images/class.jpg');"></div>
+            <div class="card-overlay"></div>
+            <div class="card-content">
+                <span class="card-num">02</span>
+                <h2>Chassis <span class="card-arrow">→</span></h2>
+                <p>支撑骨骼 / 麦弗逊、双叉臂与多连杆悬架的几何美学。</p>
+            </div>
+        </a>
+
+        <a href="gearbox.html" class="wide-card">
+            <div class="card-bg" style="background-image: url('images/gear.jpg');"></div>
+            <div class="card-overlay"></div>
+            <div class="card-content">
+                <span class="card-num">03</span>
+                <h2>Gearbox <span class="card-arrow">→</span></h2>
+                <p>传动神经 / 揭秘 AT、DCT、CVT 动力分配的齿轮艺术。</p>
+            </div>
+        </a>
+
+    </div>
+
+</body>
+</html>

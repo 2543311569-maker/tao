@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发动机深度解析 | AUTO CORE</title>
+    <style>
+        /* --- 1. 全局设置 --- */
+        body {
+            margin: 0;
+            font-family: "Helvetica Neue", "Microsoft YaHei", sans-serif;
+            background-color: #0a0a0a;
+            color: #dcdcdc;
+            line-height: 1.8;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* --- 2. 导航栏 --- */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(10,10,10,0.9);
+            backdrop-filter: blur(15px);
+            padding: 0 40px;
+            height: 70px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-logo {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-item {
+            color: #888;
+            font-size: 0.9rem;
+            font-weight: 500;
+            position: relative;
+            padding: 10px 0;
+            transition: 0.3s;
+        }
+
+            .nav-item:hover, .nav-item.active {
+                color: #e74c3c;
+            }
+
+            .nav-item::after {
+                content: '';
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                width: 0;
+                height: 2px;
+                background: #e74c3c;
+                transition: 0.3s;
+            }
+
+            .nav-item:hover::after, .nav-item.active::after {
+                width: 100%;
+            }
+
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* --- 3. 声纹播放器样式 (图片遮罩版) --- */
+        .interactive-footer {
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .audio-player-box {
+            position: relative;
+            width: 280px;
+            height: 64px; /* 高度适配图片 */
+            background-color: #252830;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: transform 0.1s, box-shadow 0.3s;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+            .audio-player-box:active {
+                transform: scale(0.98);
+                box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+            }
+
+        /* 波形布局容器 */
+        .waveform-container {
+            position: relative;
+            width: 240px;
+            height: 40px;
+        }
+
+        /* 波形通用层 (绝对定位，重叠) */
+        .wave-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: 100% 100%; /* 拉伸填满 */
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        /* 层级 1：背景 (暗灰) - 使用滤镜处理蓝色图片 */
+        .wave-bg {
+            filter: grayscale(100%) brightness(30%) opacity(0.5);
+            z-index: 1;
+        }
+
+        /* 层级 2：遮罩容器 (动画关键) */
+        .wave-clip-box {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 0%; /* 初始宽度为 0 */
+            overflow: hidden; /* 关键：裁剪超出部分 */
+            z-index: 2;
+            transition: width 0s; /* 松开瞬间回退 */
+            border-right: 1px solid rgba(255,255,255,0.8); /* 进度条头部白线 */
+        }
+
+        /* 层级 2：前景 (亮白) - 使用滤镜处理蓝色图片 */
+        .wave-fg {
+            /* 关键：必须强制宽度和父级容器一致，不能随裁剪框缩小 */
+            width: 240px;
+            filter: grayscale(100%) brightness(200%) drop-shadow(0 0 2px rgba(255,255,255,0.5));
+        }
+
+        /* 激活状态动画：3秒填满 (对应音频时长) */
+        .audio-player-box.active .wave-clip-box {
+            width: 100%;
+            transition: width 3s linear;
+        }
+
+        .player-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 12px;
+            letter-spacing: 1px;
+        }
+
+        /* --- 4. 卡片布局 --- */
+        .card {
+            display: flex;
+            align-items: stretch;
+            background: #1a1a1a;
+            margin-bottom: 80px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: transform 0.3s ease;
+        }
+
+            .card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 40px rgba(231, 76, 60, 0.15);
+                border-color: #e74c3c;
+            }
+
+            .card:nth-child(even) {
+                flex-direction: row-reverse;
+            }
+
+        .card-img-box {
+            flex: 1;
+            min-height: 500px;
+            position: relative;
+            overflow: hidden;
+            background: #000;
+        }
+
+            .card-img-box img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                opacity: 0.9;
+                transition: transform 0.6s ease;
+            }
+
+        .card:hover .card-img-box img {
+            transform: scale(1.05);
+            opacity: 1;
+        }
+
+        /* --- 5. 核心文字区 --- */
+        .card-text {
+            flex: 1.3;
+            padding: 50px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: radial-gradient(circle at center, #3e3e3e 0%, #0e0e0e 100%);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            border-bottom: 1px solid rgba(0,0,0,0.8);
+            position: relative;
+            z-index: 1;
+        }
+
+        .card h3 {
+            font-size: 2rem;
+            margin: 0 0 10px 0;
+            color: #e74c3c;
+            letter-spacing: 1px;
+            font-weight: 800;
+        }
+
+        .def-text {
+            font-size: 1.05rem;
+            color: #aaa;
+            margin-bottom: 25px;
+            font-weight: 300;
+            line-height: 1.6;
+        }
+
+        /* --- 原理框 --- */
+        .principle-box {
+            background: rgba(231, 76, 60, 0.05);
+            border-left: 4px solid #e74c3c;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .principle-title {
+            color: #e74c3c;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .principle-content {
+            font-size: 0.95rem;
+            color: #ccc;
+            text-align: justify;
+        }
+
+        .principle-gif {
+            width: 80%;
+            margin: 15px auto;
+            border-radius: 6px;
+            display: block;
+            opacity: 0.9;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* --- 分析段落 --- */
+        .analysis-section {
+            margin-top: 10px;
+            border-top: 1px dashed #333;
+            padding-top: 20px;
+        }
+
+        .analysis-item {
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #bbb;
+            text-align: justify;
+        }
+
+        .analysis-label {
+            font-weight: 800;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .label-pro {
+            color: #27ae60;
+            text-shadow: 0 0 10px rgba(39, 174, 96, 0.3);
+        }
+
+        .label-con {
+            color: #c0392b;
+            text-shadow: 0 0 10px rgba(192, 57, 43, 0.3);
+        }
+
+        /* --- 极客冷知识 --- */
+        .geek-fact {
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #bbb;
+            border-top: 1px dashed #444;
+            padding-top: 15px;
+            line-height: 1.6;
+        }
+
+            .geek-fact span {
+                font-weight: bold;
+                color: #e74c3c;
+                text-shadow: 0 0 8px rgba(231, 76, 60, 0.4);
+            }
+
+        @media (max-width: 768px) {
+            .card, .card:nth-child(even) {
+                flex-direction: column;
+            }
+
+            .card-img-box {
+                min-height: 250px;
+            }
+
+            .card-text {
+                padding: 30px;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 60px;
+            color: #555;
+            font-size: 12px;
+            border-top: 1px solid #222;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="nav-logo">🚗 AUTO CORE</a>
+        <div class="nav-links">
+            <a href="menu.html" class="nav-item">总目录</a>
+            <a href="engine.html" class="nav-item active">发动机</a>
+            <a href="chassis.html" class="nav-item">底盘</a>
+            <a href="gearbox.html" class="nav-item">变速箱</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-img-box"><img src="images/shui.jpg" alt="Boxer"></div>
+            <div class="card-text">
+                <h3>水平对置 </h3>
+                <p class="def-text">气缸平铺排列的内燃机形式。气缸分为左右两列，夹角为 180 度，活塞运动轨迹平行于地面。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/boxer.gif" class="principle-gif" alt="水平对置4缸发动机原理演示">
+                    <div class="principle-content">左右对向的活塞共用曲轴，且运动方向始终相反（同时向外或同时向内）。这种物理特性使得活塞的往复惯性力能够自然抵消（自带二阶自平衡），无需平衡轴即可实现极低的振动水平。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        由于气缸平铺在底部，发动机整体高度极低，这直接降低了整车的重心。对于跑车而言，低重心意味着过弯时车身侧倾更小，操控极限更高，就像不倒翁一样稳。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        发动机横向尺寸太宽，严重挤占悬架空间，导致很难布置复杂的前悬架。此外，受地心引力影响，机油容易流向气缸底部，长期使用可能导致气缸偏磨，维护成本较高。
+                    </div>
+                    <div class="geek-fact">
+                        <span>💡 极客冷知识：</span>
+                        斯巴鲁之所以死磕水平对置，最初是为了在北海道的积雪路面上降低重心防止翻车。没想到这一“保命”设计，后来竟成了 WRX STI 拉力赛车的夺冠秘籍。
+                    </div>
+                </div>
+
+                <div class="interactive-footer">
+                    <div class="audio-player-box" id="wave-btn"
+                         onmousedown="startPlay(event)"
+                         onmouseup="stopPlay()"
+                         onmouseleave="stopPlay()"
+                         ontouchstart="startPlay(event)"
+                         ontouchend="stopPlay()">
+
+                        <div class="waveform-container">
+                            <div class="wave-layer wave-bg" style="background-image: url('images/911.png');"></div>
+
+                            <div class="wave-clip-box">
+                                <div class="wave-layer wave-fg" style="background-image: url('images/911.png');"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <p class="player-hint"> 长按聆听声浪 / Hold to Listen</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/w.jpg" alt="W-Type"></div>
+            <div class="card-text">
+                <h3>W型发动机</h3>
+                <p class="def-text">超紧凑型多气缸布局。本质上是由两台小夹角（VR型）发动机以 V 型组合而成。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/W4.gif" class="principle-gif" alt="W型4缸发动机原理演示">
+                    <div class="principle-content">通过独特的错位气缸排列（VR结构夹角仅15度，两组VR之间夹角72度），成功在极短的轴向长度内集成了 12 至 16 个气缸。它是仅存于顶级豪车的工程奇迹。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        它是目前唯一能塞进轿车引擎舱的 16 缸方案。极度紧凑的体积换来了深不见底的排量和扭矩储备，动力输出如丝般顺滑，代表了内燃机机械工程的巅峰。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        结构极其复杂，零部件数量庞大。尤其是位于后排的气缸散热非常困难，对冷却系统要求极高。一旦出现故障，维修往往需要把整个发动机吊出来，费用天价。
+                    </div>
+                    <div class="geek-fact">
+                        <span>💡 极客冷知识：</span>
+                        传说大众教父皮耶希（Ferdinand Piëch）是在一张餐巾纸上画出了 W 型发动机的草图。为了把这台“怪兽”塞进布加迪，工程师不得不想办法给它装了 4 个涡轮和 10 个散热器。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/v.jpg" alt="V-Type"></div>
+            <div class="card-text">
+                <h3>V型发动机</h3>
+                <p class="def-text">气缸分为两组，呈特定夹角（如 60°、90°）布置，共用曲轴的紧凑型布局。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/v4.gif" class="principle-gif" alt="V型4缸发动机演示">
+                    <div class="principle-content">相比直列布局，V型结构利用空间夹角换取了更短的发动机长度和高度。两组气缸交替点火，能够有效化解做功冲程的间隙。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        在性能与空间之间取得了完美平衡。V6 是豪华车的平顺性门槛，V8 则凭借十字曲轴带来了独特的声浪和低扭。较短的长度也利于车头吸能区的布置，提升安全性。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        相比直列发动机，它需要两套气缸盖、两套配气机构（凸轮轴）和更复杂的进排气歧管，这直接导致制造成本大幅上升，且维护难度更大。
+                    </div>
+                    <div class="geek-fact">
+                        <span>💡 极客冷知识：</span>
+                        V 型布局统治了 F1 赛场大半个世纪。从 V12 的高亢、V10 的炸裂到 V8 的低吼，V 型引擎的夹角（60°/72°/90°）不仅仅是数学问题，更是声浪的乐谱。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/L.jpg" alt="Inline"></div>
+            <div class="card-text">
+                <h3>直列发动机 (Inline)</h3>
+                <p class="def-text">所有气缸呈单排直线排列，共享一个气缸盖和一组凸轮轴的基础构型。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/ll.gif" class="principle-gif" alt="直列4缸发动机原理演示">
+                    <div class="principle-content">机械结构最简洁，进排气系统分列缸体两侧，气流顺畅。L6（直列六缸）拥有完美的一次和二次谐波平衡，无需平衡块即可实现如丝般顺滑的运转。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        结构简单意味着可靠性高、故障率低且维修便宜。进排气效率高，低速扭矩特性好。目前主流的 L4 发动机是热效率优化的最佳平台。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        气缸数量增加会导致引擎变得很长。L6 发动机因为太长，很难横置安装在前驱车上，往往只能用于纵置后驱的高端车型，对车身布局限制较大。
+                    </div>
+                    <div class="geek-fact">
+                        <span>💡 极客冷知识：</span>
+                        宝马之所以是直列六缸（L6）的死忠粉，是因为从物理学角度看，L6 是唯二能实现“完全自平衡”的布局（另一个是 V12）。一杯水放在运转的 L6 引擎盖上，甚至不会泛起涟漪。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-img-box"><img src="images/zz.jpg" alt="Rotary"></div>
+            <div class="card-text">
+                <h3>转子发动机 (Rotary)</h3>
+                <p class="def-text">基于勒洛三角形几何特性的无活塞式内燃机，又称汪克尔引擎。</p>
+                <div class="principle-box">
+                    <span class="principle-title">⚙️ 深度原理</span>
+                    <img src="images/ra.gif" class="principle-gif" alt="转子发动机原理演示">
+                    <div class="principle-content">摒弃往复运动，利用三角转子在蚕茧形气缸内做行星旋转运动。转子每旋转一圈，三个面分别完成进气、压缩、做功、排气四个冲程。</div>
+                </div>
+
+                <div class="analysis-section">
+                    <div class="analysis-item">
+                        <span class="analysis-label label-pro">✅ 优势解析：</span>
+                        没有活塞运动的死点，转速攀升极快且没有惯性损耗。1.3L 排量就能爆发出媲美 3.0L 的动力。体积小如西瓜，重量极轻，利于车身配重。
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label label-con">❌ 劣势分析：</span>
+                        由于燃烧室形状扁长，燃烧不充分，导致油耗极高且排放差。核心部件“菱形密封片”磨损极快，发动机寿命通常较短，且极难维修。
+                    </div>
+                    <div class="geek-fact">
+                        <span>💡 极客冷知识：</span>
+                        1991 年，搭载转子引擎的马自达 787B 夺得勒芒 24 小时耐力赛冠军。因为转子在高转速下的优势太过“甚至不讲武德”，后来赛事规则修改，它成了传说中的“被禁赛引擎”。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">Designed by Closer | 汽车核心科普</div>
+
+    <audio id="engine-audio" src="audio/911.wav" loop></audio>
+
+    <script>
+        const audio = document.getElementById('engine-audio');
+        const btn = document.getElementById('wave-btn');
+
+        // 开始播放 (添加 class 触发 CSS 动画)
+        function startPlay(e) {
+            if (e) e.preventDefault(); // 防止手机端长按弹出菜单
+
+            btn.classList.add('active'); // 激活宽度动画
+
+            audio.currentTime = 0;
+            audio.play().catch(e => console.log("需用户交互"));
+        }
+
+        // 停止播放 (移除 class)
+        function stopPlay() {
+            btn.classList.remove('active'); // 宽度回退到0
+
+            audio.pause();
+            audio.currentTime = 0;
+        }
+    </script>
+</body>
+</html>
